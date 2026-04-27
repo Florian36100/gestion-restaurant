@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Tableau de bord – Service du soir</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: #0f0f13;
+      color: #e8e8f0;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: #16161d;
+      border-bottom: 1px solid #2a2a38;
+      padding: 18px 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .header-left h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: #fff;
+    }
+
+    .header-left span {
+      font-size: 13px;
+      color: #6b6b80;
+      display: block;
+      margin-top: 2px;
+    }
+
+    /* ── Stats ── */
+    .stats {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      background: #1e1e2a;
+      border: 1px solid #2a2a3a;
+      border-radius: 12px;
+      padding: 10px 20px;
+      text-align: center;
+      min-width: 110px;
+    }
+
+    .stat-pill .val {
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1;
+    }
+
+    .stat-pill .lbl {
+      font-size: 11px;
+      color: #6b6b80;
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Add button ── */
+    .btn-add {
+      background: linear-gradient(135deg, #7c3aed, #5b21b6);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 22px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: opacity 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn-add:hover { opacity: 0.85; }
+
+    /* ── Legend ── */
+    .legend {
+      display: flex;
+      gap: 18px;
+      padding: 14px 36px;
+      background: #13131a;
+      border-bottom: 1px solid #1e1e2a;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      color: #9090a8;
+    }
+
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    /* ── Floor plan ── */
+    .floor-wrap {
+      padding: 32px 36px;
+    }
+
+    .floor {
+      background: #16161d;
+      border: 1px solid #2a2a38;
+      border-radius: 20px;
+      padding: 36px;
+      position: relative;
+      min-height: 520px;
+    }
+
+    .floor-label {
+      font-size: 11px;
+      color: #3a3a50;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 28px;
+    }
+
+    /* ── Tables grid ── */
+    .tables-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 24px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .table-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .table-shape {
+      width: 90px;
+      height: 90px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      position: relative;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .table-shape.round  { border-radius: 50%; }
+    .table-shape.square { border-radius: 14px; }
+
+    .table-item:hover .table-shape {
+      transform: scale(1.08);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.5);
+    }
+
+    .table-shape .covers-badge {
+      position: absolute;
+      bottom: -6px;
+      right: -6px;
+      background: #0f0f13;
+      border: 2px solid currentColor;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      color: inherit;
+      white-space: nowrap;
+    }
+
+    .table-name {
+      font-size: 12px;
+      color: #6b6b80;
+      font-weight: 500;
+    }
+
+    .table-badges {
+      display: flex;
+      gap: 5px;
+      justify-content: center;
+      flex-wrap: wrap;
+      min-height: 22px;
+    }
+
+    .table-badge {
+      font-size: 16px;
+      line-height: 1;
+      filter: drop-shadow(0 1px 3px rgba(0,0,0,0.6));
+      animation: badgePop 0.3s ease;
+    }
+
+    @keyframes badgePop {
+      from { transform: scale(0.5); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+
+    /* Status colors */
+    .s-libre     { background: #14532d; border: 2px solid #22c55e; color: #86efac; }
+    .s-reservee  { background: #1e3a5f; border: 2px solid #3b82f6; color: #93c5fd; }
+    .s-encours   { background: #7c2d12; border: 2px solid #f97316; color: #fdba74; }
+    .s-debarrasser { background: #4c0519; border: 2px solid #f43f5e; color: #fda4af; }
+
+    /* ── Modal overlay ── */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .overlay.open { display: flex; }
+
+    .modal {
+      background: #1a1a24;
+      border: 1px solid #2e2e42;
+      border-radius: 20px;
+      padding: 32px;
+      width: 100%;
+      max-width: 440px;
+      position: relative;
+      animation: popIn 0.2s ease;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.94); opacity: 0; }
+      to   { transform: scale(1);    opacity: 1; }
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: #2a2a38;
+      border: none;
+      color: #9090a8;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-close:hover { background: #3a3a50; color: #fff; }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .modal-table-icon {
+      width: 52px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .modal-table-icon.round  { border-radius: 50%; }
+    .modal-table-icon.square { border-radius: 10px; }
+
+    .modal-title { font-size: 18px; font-weight: 700; color: #fff; }
+    .modal-sub   { font-size: 13px; color: #6b6b80; margin-top: 2px; }
+
+    .status-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 12px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 20px;
+    }
+
+    .modal-fields { display: flex; flex-direction: column; gap: 14px; }
+
+    .field-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-row label {
+      font-size: 11px;
+      color: #6b6b80;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+    }
+
+    .field-row .val {
+      font-size: 15px;
+      color: #e8e8f0;
+      font-weight: 500;
+    }
+
+    .allergy-tag {
+      display: inline-block;
+      background: #7c2d12;
+      color: #fdba74;
+      border: 1px solid #f97316;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+    }
+
+    .note-tag {
+      display: inline-block;
+      background: #1e3a5f;
+      color: #93c5fd;
+      border: 1px solid #3b82f6;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    .btn-status {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .btn-status:hover { opacity: 0.8; }
+    .btn-encours  { background: #7c2d12; color: #fdba74; }
+    .btn-libre    { background: #14532d; color: #86efac; }
+    .btn-debarr   { background: #4c0519; color: #fda4af; }
+
+    /* ── Add reservation modal ── */
+    .form-grid { display: flex; flex-direction: column; gap: 14px; }
+
+    .form-row { display: flex; flex-direction: column; gap: 5px; }
+
+    .form-row label {
+      font-size: 11px;
+      color: #6b6b80;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+    }
+
+    .form-row input,
+    .form-row select,
+    .form-row textarea {
+      background: #0f0f13;
+      border: 1px solid #2a2a38;
+      border-radius: 10px;
+      color: #e8e8f0;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-row input:focus,
+    .form-row select:focus,
+    .form-row textarea:focus { border-color: #7c3aed; }
+
+    .form-row textarea { resize: vertical; min-height: 80px; }
+
+    .form-row select option { background: #1a1a24; }
+
+    .btn-submit {
+      background: linear-gradient(135deg, #7c3aed, #5b21b6);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: opacity 0.2s;
+    }
+
+    .btn-submit:hover { opacity: 0.85; }
+
+    @media (max-width: 700px) {
+      header { padding: 16px 20px; }
+      .floor-wrap { padding: 20px; }
+      .floor { padding: 20px; }
+      .tables-grid { grid-template-columns: repeat(3, 1fr); gap: 16px; }
+      .table-shape { width: 74px; height: 74px; font-size: 15px; }
+      .legend { padding: 12px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════ HEADER ═══════════ -->
+<header>
+  <div class="header-left">
+    <h1>🍽 Service du soir</h1>
+    <span id="date-label"></span>
+  </div>
+  <div class="stats">
+    <div class="stat-pill">
+      <div class="val" id="stat-libres">—</div>
+      <div class="lbl">Tables libres</div>
+    </div>
+    <div class="stat-pill">
+      <div class="val" id="stat-couverts">—</div>
+      <div class="lbl">Couverts ce soir</div>
+    </div>
+    <div class="stat-pill">
+      <div class="val" id="stat-ca">—</div>
+      <div class="lbl">CA estimé</div>
+    </div>
+  </div>
+  <button class="btn-add" onclick="openAddModal()">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Ajouter une réservation
+  </button>
+</header>
+
+<!-- ═══════════ LÉGENDE ═══════════ -->
+<div class="legend">
+  <div class="legend-item"><span class="legend-dot" style="background:#22c55e"></span> Libre</div>
+  <div class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span> Réservée</div>
+  <div class="legend-item"><span class="legend-dot" style="background:#f97316"></span> En cours</div>
+  <div class="legend-item"><span class="legend-dot" style="background:#f43f5e"></span> À débarrasser</div>
+</div>
+
+<!-- ═══════════ PLAN DE SALLE ═══════════ -->
+<div class="floor-wrap">
+  <div class="floor">
+    <div class="floor-label">Plan de salle — 40 couverts · 12 tables</div>
+    <div class="tables-grid" id="tables-grid"></div>
+  </div>
+</div>
+
+<!-- ═══════════ MODAL DÉTAIL TABLE ═══════════ -->
+<div class="overlay" id="overlay-detail">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('overlay-detail')">✕</button>
+    <div class="modal-header">
+      <div class="modal-table-icon" id="modal-icon"></div>
+      <div>
+        <div class="modal-title" id="modal-title"></div>
+        <div class="modal-sub" id="modal-sub"></div>
+      </div>
+    </div>
+    <div id="modal-status-badge"></div>
+    <div class="modal-fields" id="modal-fields"></div>
+    <div class="modal-actions" id="modal-actions"></div>
+  </div>
+</div>
+
+<!-- ═══════════ MODAL AJOUT RÉSERVATION ═══════════ -->
+<div class="overlay" id="overlay-add">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('overlay-add')">✕</button>
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">Nouvelle réservation</div>
+        <div class="modal-sub">Remplir les informations</div>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="form-row">
+        <label>Nom du client</label>
+        <input type="text" id="f-nom" placeholder="ex: Dupont" />
+      </div>
+      <div class="form-row">
+        <label>Table</label>
+        <select id="f-table"></select>
+      </div>
+      <div class="form-row">
+        <label>Nombre de personnes</label>
+        <input type="number" id="f-pers" min="1" max="12" placeholder="2" />
+      </div>
+      <div class="form-row">
+        <label>Heure de réservation</label>
+        <input type="time" id="f-heure" value="19:30" />
+      </div>
+      <div class="form-row">
+        <label>Allergies</label>
+        <input type="text" id="f-allergies" placeholder="ex: gluten, lactose…" />
+      </div>
+      <div class="form-row">
+        <label>Notes spéciales</label>
+        <textarea id="f-notes" placeholder="ex: anniversaire, chaise bébé…"></textarea>
+      </div>
+      <button class="btn-submit" onclick="submitReservation()">Confirmer la réservation</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* ══════════════════════════════════════
+     DATA
+  ══════════════════════════════════════ */
+  const COVER_PRICE = 38; // € moyen par couvert
+
+  const tables = [
+    { id: 1,  shape: 'round',  capacity: 2,  status: 'debarrasser', reservation: { nom: 'Bernard',   pers: 2, heure: '19h00', allergies: '',        notes: '' }},
+    { id: 2,  shape: 'square', capacity: 4,  status: 'encours',     reservation: { nom: 'Simon',     pers: 4, heure: '19h30', allergies: '',        notes: 'Chaise bébé demandée' }},
+    { id: 3,  shape: 'round',  capacity: 2,  status: 'encours',     reservation: { nom: 'Dupont',    pers: 2, heure: '19h30', allergies: 'Gluten',  notes: 'Prévenir le chef' }},
+    { id: 4,  shape: 'square', capacity: 4,  status: 'libre',       reservation: null },
+    { id: 5,  shape: 'round',  capacity: 3,  status: 'encours',     reservation: { nom: 'Moreau',    pers: 3, heure: '20h00', allergies: '',        notes: '' }},
+    { id: 6,  shape: 'square', capacity: 4,  status: 'libre',       reservation: null },
+    { id: 7,  shape: 'round',  capacity: 4,  status: 'reservee',    reservation: { nom: 'Martin',    pers: 4, heure: '20h00', allergies: '',        notes: '🎂 Anniversaire — prévoir bougie' }},
+    { id: 8,  shape: 'square', capacity: 2,  status: 'reservee',    reservation: { nom: 'Laurent',   pers: 2, heure: '21h00', allergies: '',        notes: '' }},
+    { id: 9,  shape: 'round',  capacity: 2,  status: 'libre',       reservation: null },
+    { id: 10, shape: 'square', capacity: 2,  status: 'reservee',    reservation: { nom: 'Rousseau',  pers: 2, heure: '21h30', allergies: '',        notes: '' }},
+    { id: 11, shape: 'round',  capacity: 2,  status: 'libre',       reservation: null },
+    { id: 12, shape: 'square', capacity: 6,  status: 'reservee',    reservation: { nom: 'Groupe Leblanc', pers: 6, heure: '20h30', allergies: '', notes: '👥 Groupe de 6 — pousser tables 11 & 12' }},
+  ];
+
+  const STATUS_LABEL = {
+    libre:        'Libre',
+    reservee:     'Réservée',
+    encours:      'En cours',
+    debarrasser:  'À débarrasser',
+  };
+
+  const STATUS_COLORS = {
+    libre:        { bg: '#14532d', border: '#22c55e', text: '#86efac' },
+    reservee:     { bg: '#1e3a5f', border: '#3b82f6', text: '#93c5fd' },
+    encours:      { bg: '#7c2d12', border: '#f97316', text: '#fdba74' },
+    debarrasser:  { bg: '#4c0519', border: '#f43f5e', text: '#fda4af' },
+  };
+
+  /* ══════════════════════════════════════
+     RENDER
+  ══════════════════════════════════════ */
+  function render() {
+    renderTables();
+    renderStats();
+  }
+
+  function renderTables() {
+    const grid = document.getElementById('tables-grid');
+    grid.innerHTML = tables.map(t => {
+      const c = STATUS_COLORS[t.status];
+      const couverts = t.reservation ? t.reservation.pers : '';
+      const hasAllergy     = t.reservation && t.reservation.allergies;
+      const hasAnniversary = t.reservation && (t.reservation.notes.toLowerCase().includes('anniversaire') || t.reservation.notes.includes('🎂'));
+      return `
+        <div class="table-item" onclick="openDetail(${t.id})">
+          <div class="table-shape ${t.shape} s-${t.status}"
+               style="background:${c.bg};border:2px solid ${c.border};color:${c.text}">
+            ${t.id}
+            ${t.reservation ? `<span class="covers-badge" style="color:${c.text};border-color:${c.border}">${couverts}p</span>` : ''}
+          </div>
+          <div class="table-badges">
+            ${hasAllergy     ? `<span class="table-badge" title="Allergie : ${t.reservation.allergies}">⚠️</span>` : ''}
+            ${hasAnniversary ? `<span class="table-badge" title="Anniversaire">🎂</span>` : ''}
+          </div>
+          <div class="table-name">Table ${t.id} · ${t.capacity} pl.</div>
+        </div>`;
+    }).join('');
+  }
+
+  function renderStats() {
+    const libres   = tables.filter(t => t.status === 'libre').length;
+    const couverts = tables.reduce((s, t) => s + (t.reservation ? t.reservation.pers : 0), 0);
+    const ca       = (couverts * COVER_PRICE).toLocaleString('fr-FR') + ' €';
+    document.getElementById('stat-libres').textContent   = libres;
+    document.getElementById('stat-couverts').textContent = couverts;
+    document.getElementById('stat-ca').textContent       = ca;
+  }
+
+  /* ══════════════════════════════════════
+     DETAIL MODAL
+  ══════════════════════════════════════ */
+  function openDetail(id) {
+    const t = tables.find(x => x.id === id);
+    const c = STATUS_COLORS[t.status];
+
+    // Icon
+    const icon = document.getElementById('modal-icon');
+    icon.className = `modal-table-icon ${t.shape}`;
+    icon.style.background = c.bg;
+    icon.style.border = `2px solid ${c.border}`;
+    icon.style.color = c.text;
+    icon.textContent = t.id;
+
+    document.getElementById('modal-title').textContent = `Table ${t.id}`;
+    document.getElementById('modal-sub').textContent   = `${t.shape === 'round' ? 'Ronde' : 'Carrée'} · ${t.capacity} places`;
+
+    // Badge statut
+    document.getElementById('modal-status-badge').innerHTML = `
+      <span class="status-badge" style="background:${c.bg};color:${c.text};border:1px solid ${c.border}">
+        ${STATUS_LABEL[t.status]}
+      </span>`;
+
+    // Champs
+    const fields = document.getElementById('modal-fields');
+    if (!t.reservation) {
+      fields.innerHTML = `<div style="color:#6b6b80;font-size:14px;text-align:center;padding:10px 0">Table disponible — aucune réservation</div>`;
+    } else {
+      const r = t.reservation;
+      fields.innerHTML = `
+        <div class="field-row">
+          <label>Client</label>
+          <div class="val">${r.nom}</div>
+        </div>
+        <div class="field-row">
+          <label>Personnes</label>
+          <div class="val">${r.pers} personne${r.pers > 1 ? 's' : ''}</div>
+        </div>
+        <div class="field-row">
+          <label>Heure de réservation</label>
+          <div class="val">${r.heure}</div>
+        </div>
+        ${r.allergies ? `<div class="field-row"><label>Allergies</label><div><span class="allergy-tag">⚠ ${r.allergies}</span></div></div>` : ''}
+        ${r.notes ? `<div class="field-row"><label>Notes spéciales</label><div><span class="note-tag">${r.notes}</span></div></div>` : ''}
+      `;
+    }
+
+    // Actions
+    const actions = document.getElementById('modal-actions');
+    actions.innerHTML = '';
+    if (t.status === 'reservee') {
+      actions.innerHTML = `<button class="btn-status btn-encours" onclick="setStatus(${id},'encours')">▶ Démarrer le service</button>`;
+    } else if (t.status === 'encours') {
+      actions.innerHTML = `<button class="btn-status btn-debarr" onclick="setStatus(${id},'debarrasser')">✓ Terminer — à débarrasser</button>`;
+    } else if (t.status === 'debarrasser') {
+      actions.innerHTML = `<button class="btn-status btn-libre" onclick="setStatus(${id},'libre')">✦ Table prête</button>`;
+    }
+
+    document.getElementById('overlay-detail').classList.add('open');
+  }
+
+  function setStatus(id, status) {
+    const t = tables.find(x => x.id === id);
+    t.status = status;
+    if (status === 'libre') t.reservation = null;
+    closeModal('overlay-detail');
+    render();
+  }
+
+  /* ══════════════════════════════════════
+     ADD MODAL
+  ══════════════════════════════════════ */
+  function openAddModal() {
+    // Remplir select tables libres
+    const sel = document.getElementById('f-table');
+    sel.innerHTML = tables
+      .filter(t => t.status === 'libre')
+      .map(t => `<option value="${t.id}">Table ${t.id} (${t.shape === 'round' ? 'ronde' : 'carrée'} · ${t.capacity} pl.)</option>`)
+      .join('');
+    if (!sel.options.length) {
+      sel.innerHTML = '<option disabled>Aucune table libre</option>';
+    }
+    document.getElementById('overlay-add').classList.add('open');
+  }
+
+  function submitReservation() {
+    const nom      = document.getElementById('f-nom').value.trim();
+    const tableId  = parseInt(document.getElementById('f-table').value);
+    const pers     = parseInt(document.getElementById('f-pers').value) || 1;
+    const heure    = document.getElementById('f-heure').value || '19:30';
+    const allergies = document.getElementById('f-allergies').value.trim();
+    const notes    = document.getElementById('f-notes').value.trim();
+
+    if (!nom || !tableId) return alert('Merci de renseigner le nom et la table.');
+
+    const t = tables.find(x => x.id === tableId);
+    t.status      = 'reservee';
+    t.reservation = { nom, pers, heure: heure.replace(':', 'h'), allergies, notes };
+
+    closeModal('overlay-add');
+    render();
+  }
+
+  /* ══════════════════════════════════════
+     UTILS
+  ══════════════════════════════════════ */
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  // Fermer en cliquant l'overlay
+  document.querySelectorAll('.overlay').forEach(el => {
+    el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+  });
+
+  // Date
+  const now = new Date();
+  document.getElementById('date-label').textContent =
+    now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  render();
+</script>
+</body>
+</html>
